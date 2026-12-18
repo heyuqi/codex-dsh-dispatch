@@ -111,6 +111,18 @@ codex-dsh-dispatch config
 
 优先级：**本次明确指定 > 桥接默认值 > DSH 默认值**。保存后新建的桥接会话立即生效，已有会话不受影响；也不会改 DSH 的全局默认值。
 
+### 为任务选供应商
+
+`dsh_start` 可用 `model.provider` 和 `model.model` 指定本次任务的模型。两者必须成对传入，以 DSH 当前 Profile 的模型目录为准。供应商、端点和凭据由 DSH 管理。
+
+| 路由 | 目录中的示例 |
+|---|---|
+| 智谱国内 Coding Plan | `zai-coding-cn` 与 `glm-5.4`、`glm-5.3` 或 `glm-5.3-flash` |
+| LocalAI | 使用该 Profile 中的自定义供应商 ID 和模型 ID，例如 `local-ai` 与 `local-ai` |
+| DeepSeek | `deepseek-official` 或 `deepseek-account`，模型 ID 以对应目录为准 |
+
+明确指定的模型不可用时，派单会报错。`dsh_send` 沿用原会话的模型。需要切换供应商或模型时，用新的请求 ID 新建会话。
+
 ## 四个工具
 
 | 工具 | 用途 |

@@ -10,6 +10,7 @@ import { bridgeError } from '../domain/errors.js'
 import type {
   HostAgents,
   HostContext,
+  HostModelController,
   HostPermissionPresets,
   HostSessionController,
   HostSessionProjections,
@@ -24,6 +25,7 @@ interface ServiceMap {
   webServer: HostWebServer
   workspaceRegistry: HostWorkspaceRegistry
   sessionController: HostSessionController
+  modelController: HostModelController
   permissionPresets: HostPermissionPresets
   sessions: HostSessionStore
   sessionProjections: HostSessionProjections

@@ -53,6 +53,7 @@
     "build": "tsc && npm run build:client",
     "build:client": "tsc -p tsconfig.client.json && node scripts/build-client.mjs",
     "prepare": "npm run build",
+    "test": "npm run build && node --test test/model-adapter.test.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "typecheck": "npm run check:boundaries && tsc --noEmit && tsc -p tsconfig.client.json",
     "syntax": "node --experimental-strip-types --check src/index.ts"

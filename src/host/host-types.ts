@@ -92,6 +92,10 @@ export interface HostModelCatalogModel {
   }
 }
 
+export interface HostModelController {
+  catalog(): Promise<HostModelCatalog>
+}
+
 export interface HostModelCatalog {
   readonly default: HostModelSelection
   readonly routableProviders: readonly string[]

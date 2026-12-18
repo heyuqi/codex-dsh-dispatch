@@ -19,14 +19,16 @@ import type { HostAgent, HostContext, HostModelCatalog } from './host-types.js'
 export function createModelAdapter(ctx: HostContext): ModelPort {
   return {
     async catalog(): Promise<ModelCatalogResult> {
-      const controller = readService(ctx, 'sessionController')
-      if (controller === undefined) return { entries: [], dshDefault: null }
-      const readCatalog = controller.modelCatalog
+      const modelController = readService(ctx, 'modelController')
+      const sessionController = readService(ctx, 'sessionController')
+      const readCatalog = typeof modelController?.catalog === 'function'
+        ? modelController.catalog.bind(modelController)
+        : sessionController?.modelCatalog?.bind(sessionController)
       if (typeof readCatalog !== 'function') missingCapability('modelCatalog')
 
       let catalog: HostModelCatalog
       try {
-        catalog = await readCatalog.call(controller)
+        catalog = await readCatalog()
       } catch (cause) {
         throw bridgeError('model-unavailable', '读取模型目录失败', {}, cause)
       }
