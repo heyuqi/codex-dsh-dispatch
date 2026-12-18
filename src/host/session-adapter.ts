@@ -33,6 +33,9 @@ import type {
   WaitInput,
 } from '../ports/session-port.js'
 import { requireController } from './capabilities.js'
+import { requireService } from './context.js'
+import { realpath, stat } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import type { HostContext, HostSessionEventEntry, HostSessionState } from './host-types.js'
 
 /** 宿主 `SessionPendingInput` 到桥接语义的映射。 */
@@ -44,6 +47,37 @@ function toPendingInputKind(raw: string): PendingInputKind {
 
 export function createSessionAdapter(ctx: HostContext): SessionPort {
   return {
+    async identify({ sessionId, cwd }) {
+      const session = requireService(ctx, 'sessions').get(sessionId)
+      if (session === undefined || session.id !== sessionId) {
+        throw bridgeError('session-not-found', '会话未在当前 DSH 宿主打开', { sessionId })
+      }
+      const directory = requireService(ctx, 'workingDirectory')
+      if (typeof directory.get !== 'function' || typeof directory.host !== 'function') {
+        throw bridgeError('host-capability-missing', '当前 DSH 不提供会话工作目录查询')
+      }
+      if (directory.host(session) !== undefined) {
+        throw bridgeError('workspace-rejected', '接入仅支持本机执行的 DSH 会话', { sessionId })
+      }
+      const actual = directory.get(session)
+      let canonicalCwd: string
+      try {
+        if (!isAbsolute(cwd) || !isAbsolute(actual)) throw new Error('invalid path')
+        canonicalCwd = await realpath(actual)
+        if (canonicalCwd !== await realpath(cwd) || !(await stat(canonicalCwd)).isDirectory()) {
+          throw new Error('workspace mismatch')
+        }
+      } catch (cause) {
+        throw bridgeError('workspace-rejected', '会话工作目录与指定目录不一致或不可用', { sessionId }, cause)
+      }
+      const matches = requireService(ctx, 'workspaceRegistry').list().filter(workspace => workspace.path === canonicalCwd)
+      const workspace = matches[0]
+      if (matches.length !== 1 || workspace === undefined) {
+        throw bridgeError('workspace-rejected', '会话目录需对应唯一一个已登记的本地工作区', { sessionId })
+      }
+      return { workspaceId: workspace.id, canonicalCwd }
+    },
+
     async createSession(input: CreateSessionInput): Promise<CreateSessionResult> {
       // 旧宿主能建会话，但不能完成派单和等待；不要先留下空会话再报错。
       const controller = requireController(ctx, ['create', 'resolveAgent', 'state', 'events', 'wait', 'prompt'])

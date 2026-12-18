@@ -97,6 +97,7 @@ export function createModelAdapter(ctx: HostContext): ModelPort {
       const agent = readService(ctx, 'agents')?.get(input.sessionId)
       const current = agent?.model?.current()
       if (current !== undefined) return { ...current, reasoningEffort: current.reasoningEffort ?? null }
+      if (input.liveOnly === true) return null
       const session = readService(ctx, 'sessions')?.get(input.sessionId)
       const events = session?.snapshotEvents() ?? []
       const header = events.findLast(event => event.type === 'request/header')?.data as { header?: { config?: { provider?: string; model?: string; reasoningEffort?: string } } } | undefined

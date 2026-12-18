@@ -57,6 +57,8 @@ export interface SessionRecord {
    */
   readonly baselineCursor: number
   readonly requests?: Readonly<Record<string, RequestRecord>>
+  /** 显式接入的会话只允许 queue，且每次续派都核对模型和目录。 */
+  readonly attachedModel?: { readonly provider: string; readonly model: string }
 }
 
 /** 登记表读写。 */

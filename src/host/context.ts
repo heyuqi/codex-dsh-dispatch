@@ -25,6 +25,10 @@ interface ServiceMap {
   webServer: HostWebServer
   workspaceRegistry: HostWorkspaceRegistry
   sessionController: HostSessionController
+  workingDirectory: {
+    get(session: import('./host-types.js').HostSession): string
+    host(session: import('./host-types.js').HostSession): unknown
+  }
   modelController: HostModelController
   permissionPresets: HostPermissionPresets
   sessions: HostSessionStore

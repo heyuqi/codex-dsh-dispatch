@@ -101,6 +101,7 @@ export interface ReadProgressInput {
 
 export interface SessionPort {
   createSession(input: CreateSessionInput): Promise<CreateSessionResult>
+  identify(input: { sessionId: string; cwd: string }): Promise<{ workspaceId: string; canonicalCwd: string }>
   prompt(input: PromptInput): Promise<PromptResult>
   wait(input: WaitInput): Promise<WaitOutcome>
   cancel(input: CancelInput): Promise<CancelResult>

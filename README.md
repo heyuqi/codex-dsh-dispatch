@@ -123,14 +123,23 @@ codex-dsh-dispatch config
 
 明确指定的模型不可用时，派单会报错。`dsh_send` 沿用原会话的模型。需要切换供应商或模型时，用新的请求 ID 新建会话。
 
-## 四个工具
+## MCP 工具
 
 | 工具 | 用途 |
 | --- | --- |
 | `dsh_start` | 按 cwd 复用/注册工作区（或使用保存的默认工作区），新建 DSH 对话并派发首项任务 |
+| `dsh_attach` | 显式接入已打开且空闲的手工会话，供后续 queue 续派 |
 | `dsh_wait` | 按请求 ID 和游标等待结果或人工输入 |
 | `dsh_send` | 用原 `sessionId` 在同一 DSH 对话中派发下一项任务、补充指令或回答提问 |
 | `dsh_cancel` | 显式请求取消，不把接收确认当成已取消 |
+
+### 接入手工会话
+
+先在 DSH 中打开已有会话并确认目录和模型。用户明确授权后，调用 `dsh_attach`，传入完整 `sessionId`、已在 DSH 登记的本地工作区绝对路径 `cwd`、供应商 `provider` 和模型 `model`。Local AI 的示例是 `provider: "local-ai", model: "local-ai"`。接入时必须没有运行中、排队或等待输入的回合。接入只保存在派单插件的登记表里。
+
+随后用同一 `sessionId`、新的 `requestId` 和 `mode: "queue"` 调用 `dsh_send`。插件再次核对目录、模型和空闲状态，保留手工会话的权限。省略 `sourcePermission`。接入会话的纠偏、答复及取消仍在 DSH 界面操作。期间避免同时在 DSH 界面提交或修改同一会话。接入不会改变 DSH 文件读取范围。
+
+原本由 `dsh_start` 创建的会话继续使用原来的派单、纠偏和取消流程。
 
 `dsh_send` 的 `mode` 决定补充文字怎么投递：
 

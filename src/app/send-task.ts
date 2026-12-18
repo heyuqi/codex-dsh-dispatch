@@ -8,6 +8,7 @@
  *   否则每个补充请求都改一次权限，会覆盖用户在 DSH 界面里的手动调整。
  */
 
+import { requireIdle, verifyBinding } from './attach-session.js'
 import { bridgeError } from '../domain/errors.js'
 import { isPermissionLevel, presetOfLevel } from '../domain/permission-map.js'
 import type { ModelView, PermissionLevel, PermissionView, PromptMode, TaskStatus } from '../domain/types.js'
@@ -71,6 +72,10 @@ async function executeSendTask(deps: AppDeps, input: SendTaskInput): Promise<Sen
     throw bridgeError('session-not-found', `会话不存在或不属于本插件：${sessionId}`, { sessionId })
   }
 
+  if (record.attachedModel !== undefined && (mode !== 'queue' || sourcePermission !== null)) {
+    throw bridgeError('invalid-argument', '接入的会话仅支持 queue 文字续派，并保留现有权限', { sessionId })
+  }
+
   // 同一 requestId 的重放：不重复提交、不推进基线，只回当前状态。
   //
   // 这里必须走完整观测而不是「不在 running 就算 accepted」：`observed` 在该
@@ -109,6 +114,18 @@ async function executeSendTask(deps: AppDeps, input: SendTaskInput): Promise<Sen
   // 这里的 T0 推算——`steer` 会插进提交时已经打开的那个回合（正是 T0），
   // `queue` 才会落到 T0 之后新开的回合上。
   const baseline = await deps.ports.session.readState({ sessionId })
+  if (record.attachedModel !== undefined) {
+    requireIdle(baseline, sessionId)
+    const binding = await verifyBinding(deps, { sessionId, cwd: record.canonicalCwd, ...record.attachedModel })
+    if (binding.workspaceId !== record.workspaceId || binding.canonicalCwd !== record.canonicalCwd) {
+      throw bridgeError('workspace-rejected', '会话工作区发生变化', { sessionId })
+    }
+    const current = await deps.ports.session.readState({ sessionId })
+    requireIdle(current, sessionId)
+    if (current.cursor !== baseline.cursor) {
+      throw bridgeError('workspace-busy', '校验期间会话发生变化，未续派', { sessionId })
+    }
+  }
   const request: RequestRecord = saved ?? {
     kind: content.kind,
     fingerprint,

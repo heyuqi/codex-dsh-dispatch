@@ -36,6 +36,9 @@ export async function cancelTask(deps: AppDeps, input: CancelTaskInput): Promise
     throw bridgeError('session-not-found', `会话不存在或不属于本插件：${sessionId}`, { sessionId })
   }
 
+  if (record.attachedModel !== undefined) {
+    throw bridgeError('invalid-argument', '已接入会话请在 DSH 内管理取消', { sessionId })
+  }
   await deps.ports.session.cancel({ sessionId })
 
   // 只有读到原生结束事件才能报告 cancelled，取消受理本身不构成终态。

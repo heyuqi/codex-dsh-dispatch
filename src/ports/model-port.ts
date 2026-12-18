@@ -25,6 +25,7 @@ export interface ApplySelectionInput {
 }
 
 export interface CurrentSelectionInput {
+  readonly liveOnly?: boolean
   readonly sessionId: string
 }
 

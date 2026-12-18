@@ -41,6 +41,7 @@ interface PersistedSession {
   readonly workspaceId: string
   readonly canonicalCwd: string
   readonly lastRequestId: string
+  readonly attachedModel?: SessionRecord['attachedModel']
   readonly lastSourcePermission: PermissionLevel | null
   readonly baselineTurn: number
   readonly baselineCursor: number
@@ -174,6 +175,7 @@ function toRecord(sessionId: string, session: PersistedSession): SessionRecord {
     workspaceId: session.workspaceId,
     canonicalCwd: session.canonicalCwd,
     lastRequestId: session.lastRequestId,
+    ...(session.attachedModel === undefined ? {} : { attachedModel: session.attachedModel }),
     lastSourcePermission: session.lastSourcePermission,
     baselineTurn: session.baselineTurn,
     baselineCursor: session.baselineCursor,
@@ -186,6 +188,7 @@ function toPersisted(record: SessionRecord): PersistedSession {
     workspaceId: record.workspaceId,
     canonicalCwd: record.canonicalCwd,
     lastRequestId: record.lastRequestId,
+    ...(record.attachedModel === undefined ? {} : { attachedModel: record.attachedModel }),
     lastSourcePermission: record.lastSourcePermission,
     baselineTurn: record.baselineTurn,
     baselineCursor: record.baselineCursor,
@@ -215,7 +218,17 @@ function parseState(value: unknown): PersistedState {
     const workspaceId = readString(entry['workspaceId'])
     const canonicalCwd = readString(entry['canonicalCwd'])
     if (workspaceId === '' || canonicalCwd === '') continue
+    const model = entry['attachedModel']
+    let attachedModel: SessionRecord['attachedModel']
+    if (model !== undefined) {
+      if (typeof model !== 'object' || model === null || !('provider' in model) || !('model' in model)) continue
+      const provider = readString(model.provider)
+      const id = readString(model.model)
+      if (provider === '' || id === '') continue
+      attachedModel = { provider, model: id }
+    }
     parsed[sessionId] = {
+      ...(attachedModel === undefined ? {} : { attachedModel }),
       workspaceId,
       canonicalCwd,
       lastRequestId: readString(entry['lastRequestId']),
